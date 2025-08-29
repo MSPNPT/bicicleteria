@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fix Shop Bike — Catálogo</title>
+  <meta name="description" content="Catálogo dinámico de bicicletas con búsqueda, filtros y galería." />
+  <style>
+    :root{
+      --bg: #0b0f14;      /* fondo oscuro elegante */
+      --card: #121821;
+      --muted: #9fb0c7;
+      --brand: #53b0ff;
+      --accent: #00e0a4;
+      --ring: rgba(83,176,255,.55);
+      --text: #eaf2ff;
+      --chip: #1a2330;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+    a{color:inherit}
+
+    /* ===== Topbar ===== */
+    header{
+      position:sticky;top:0;z-index:20;
+      backdrop-filter:saturate(1.2) blur(12px);
+      background:linear-gradient(180deg, rgba(11,15,20,.86), rgba(11,15,20,.65));
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .wrap{max-width:1200px;margin:0 auto;padding:18px 20px}
+    .top{
+      display:flex;align-items:center;gap:14px;justify-content:space-between;
+    }
+    .brand{
+      display:flex;gap:10px;align-items:center;font-weight:800;letter-spacing:.3px
+    }
+    .brand .logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--brand),var(--accent));box-shadow:var(--shadow)}
+    .brand .title{font-size:18px}
+
+    /* ===== Hero Carousel ===== */
+    .hero{position:relative;overflow:hidden;border-radius:24px;margin:16px 0}
+    .slides{display:flex;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+    .slide{min-width:100%;height:260px;position:relative}
+    .slide img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.05) contrast(1.05)}
+    .dots{position:absolute;left:0;right:0;bottom:10px;display:flex;gap:6px;justify-content:center}
+    .dot{width:8px;height:8px;border-radius:999px;background:#ffffff44}
+    .dot.active{background:#fff}
+
+    /* ===== Controls ===== */
+    .controls{display:grid;grid-template-columns:1.2fr .8fr .8fr .6fr;gap:12px;margin-top:12px}
+    .chipbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .chip{
+      background:var(--chip);border:1px solid rgba(255,255,255,.06);
+      padding:8px 12px;border-radius:999px;font-size:13px;color:var(--muted);
+      cursor:pointer;user-select:none;transition:all .2s ease;white-space:nowrap
+    }
+    .chip.active{color:#000;background:var(--accent);border-color:transparent}
+
+    input[type="search"], select{
+      width:100%;background:var(--card);color:var(--text);
+      border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px 14px;
+      outline:none;box-shadow:inset 0 0 0 1px transparent;transition:box-shadow .2s,border .2s
+    }
+    input[type="search"]:focus, select:focus{box-shadow:0 0 0 3px var(--ring);border-color:transparent}
+    .btn{
+      background:linear-gradient(135deg,var(--brand),var(--accent));
+      border:none;border-radius:12px;padding:12px 14px;font-weight:700;cursor:pointer;
+      color:#001017;box-shadow:var(--shadow)
+    }
+
+    /* ===== Grid ===== */
+    .grid{display:grid;gap:16px;margin:18px 0 120px;grid-template-columns:repeat( auto-fill, minmax(240px,1fr) )}
+    .card{
+      background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:var(--radius);
+      overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column
+    }
+    .thumb{position:relative;aspect-ratio:4/3;overflow:hidden}
+    .thumb img{width:100%;height:100%;object-fit:cover;transition:transform .45s ease}
+    .card:hover .thumb img{transform:scale(1.06)}
+    .badge{position:absolute;top:10px;left:10px;background:#00000099;color:#fff;font-size:12px;padding:6px 10px;border-radius:999px}
+    .content{padding:14px}
+    .title{font-weight:800;font-size:16px;margin:2px 0 6px}
+    .meta{display:flex;gap:8px;flex-wrap:wrap}
+    .pill{font-size:12px;background:var(--chip);padding:6px 10px;border-radius:999px;color:var(--muted);border:1px solid rgba(255,255,255,.06)}
+    .price{margin-top:10px;font-weight:800;font-size:18px}
+    .actions{display:flex;gap:8px;margin-top:12px}
+    .ghost{background:transparent;color:var(--text);border:1px solid rgba(255,255,255,.16)}
+
+    /* ===== Lightbox ===== */
+    .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:50}
+    .lightbox.open{display:flex}
+    .lb-inner{max-width:min(1100px,94vw);max-height:88vh;position:relative}
+    .lb-inner img{width:100%;height:100%;object-fit:contain;border-radius:18px}
+    .lb-close,.lb-nav{position:absolute;top:10px}
+    .lb-close{right:10px}
+    .lb-btn{background:#ffffffdd;border:none;border-radius:12px;padding:10px 12px;cursor:pointer;font-weight:800}
+    .lb-prev,.lb-next{top:50%;transform:translateY(-50%)}
+    .lb-prev{left:-48px}.lb-next{right:-48px}
+
+    footer{opacity:.7;margin:30px 0 60px;text-align:center;font-size:13px}
+
+    @media (max-width: 820px){
+      .controls{grid-template-columns:1fr 1fr}
+      .lb-prev{left:8px}.lb-next{right:8px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="top">
+        <div class="brand">
+          <div class="logo">🚲</div>
+          <div class="title">Fix Shop Bike — Catálogo</div>
+        </div>
+      </div>
+      <div class="hero" aria-label="Destacados">
+        <div class="slides" id="slides">
+          <div class="slide"><img src="https://images.unsplash.com/photo-1520975922203-b54493f1dcd5?q=80&w=1600&auto=format&fit=crop" alt="Bicicleta de ruta sobre asfalto"></div>
+          <div class="slide"><img src="https://images.unsplash.com/photo-1518655048521-f130df041f66?q=80&w=1600&auto=format&fit=crop" alt="MTB en la montaña"></div>
+          <div class="slide"><img src="https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?q=80&w=1600&auto=format&fit=crop" alt="Bicicleta urbana"></div>
+        </div>
+        <div class="dots" id="dots" aria-hidden="true"></div>
+      </div>
+
+      <div class="controls" role="region" aria-label="Controles del catálogo">
+        <input id="q" type="search" placeholder="Buscar por nombre o descripción…" autocomplete="off" />
+        <select id="cat">
+          <option value="">Todas las categorías</option>
+          <option>Ruta</option>
+          <option>MTB</option>
+          <option>Urbana</option>
+          <option>Eléctrica</option>
+        </select>
+        <select id="sort">
+          <option value="name">Orden: Nombre</option>
+          <option value="price-asc">Precio: menor a mayor</option>
+          <option value="price-desc">Precio: mayor a menor</option>
+        </select>
+        <button id="reset" class="btn">Limpiar filtros</button>
+      </div>
+
+      <div class="chipbar" id="chipbar">
+        <!-- chips dinámicos -->
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="grid" id="grid" aria-live="polite"></section>
+    <footer>Hecho con ♥ para demostración. Reemplaza imágenes y datos por los de tu tienda.</footer>
+  </main>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" aria-modal="true" role="dialog">
+    <div class="lb-inner">
+      <button class="lb-btn lb-close" id="lbClose" aria-label="Cerrar">✕</button>
+      <button class="lb-btn lb-nav lb-prev" id="lbPrev" aria-label="Anterior">◀</button>
+      <img id="lbImg" alt="Vista ampliada" />
+      <button class="lb-btn lb-nav lb-next" id="lbNext" aria-label="Siguiente">▶</button>
+    </div>
+  </div>
+
+  <script>
+  // ===== Datos de ejemplo =====
+  const BIKES = [
+    { id: 1, name: 'Aquila Pro Carbon', cat: 'Ruta', price: 4890, img: 'https://images.unsplash.com/photo-1515920037680-6b9b19bc6de7?q=80&w=1200&auto=format&fit=crop', desc: 'Cuadro carbono, grupo 105 12v.' },
+    { id: 2, name: 'Sierra XTR', cat: 'MTB', price: 3790, img: 'https://images.unsplash.com/photo-1501706362039-c06b2d715385?q=80&w=1200&auto=format&fit=crop', desc: '29" suspensión aire, frenos hidráulicos.' },
+    { id: 3, name: 'Urbana City Lite', cat: 'Urbana', price: 990, img: 'https://images.unsplash.com/photo-1485962398705-ef6a13c41e8f?q=80&w=1200&auto=format&fit=crop', desc: 'Cuadro aluminio, parrilla y luces.' },
+    { id: 4, name: 'E-Road Volt', cat: 'Eléctrica', price: 6290, img: 'https://images.unsplash.com/photo-1622811178050-9cd2cdbb38c0?q=80&w=1200&auto=format&fit=crop', desc: 'Asistencia al pedaleo, 80 km autonomía.' },
+    { id: 5, name: 'Trail 7 Comp', cat: 'MTB', price: 2190, img: 'https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?q=80&w=1200&auto=format&fit=crop', desc: 'Suspensión 120mm, 1x12.' },
+    { id: 6, name: 'Riviera Step-Thru', cat: 'Urbana', price: 1290, img: 'https://images.unsplash.com/photo-1549921296-3a6b2a3a65f1?q=80&w=1200&auto=format&fit=crop', desc: 'Cómoda, cambios internos.' },
+    { id: 7, name: 'Climber SL', cat: 'Ruta', price: 2890, img: 'https://images.unsplash.com/photo-1495197359483-d092478c170a?q=80&w=1200&auto=format&fit=crop', desc: 'Aluminio ligero, 2x10.' },
+    { id: 8, name: 'E-Metro One', cat: 'Eléctrica', price: 4590, img: 'https://images.unsplash.com/photo-1523568129082-a8d6c0956389?q=80&w=1200&auto=format&fit=crop', desc: 'Motor buje, batería integrada.' },
+    { id: 9, name: 'Rocky 29 Sport', cat: 'MTB', price: 1490, img: 'https://images.unsplash.com/photo-1517649763962-0c623066013b?q=80&w=1200&auto=format&fit=crop', desc: 'Lista para senderos.' },
+    { id:10, name: 'Speedster 105', cat: 'Ruta', price: 3590, img: 'https://images.unsplash.com/photo-1520975693416-0b18a8cc0917?q=80&w=1200&auto=format&fit=crop', desc: 'Aero, cableado interno.' },
+  ];
+
+  // ===== Estado =====
+  const state = {
+    q: '',
+    cat: '',
+    sort: 'name',
+    tags: new Set(),
+    page: 1,
+    perPage: 12,
+  };
+
+  // ===== Utilidades =====
+  const $ = (sel, root=document) => root.querySelector(sel);
+  const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+  const formatMoney = n => new Intl.NumberFormat('es-PE',{style:'currency',currency:'PEN',maximumFractionDigits:0}).format(n);
+
+  // ===== Render de tarjetas =====
+  function render(){
+    const grid = $('#grid');
+    grid.innerHTML = '';
+
+    let data = BIKES.filter(b => {
+      const matchQ = (state.q === '' || `${b.name} ${b.desc}`.toLowerCase().includes(state.q));
+      const matchCat = (state.cat === '' || b.cat === state.cat);
+      const matchTags = (state.tags.size === 0 || state.tags.has(b.cat));
+      return matchQ && matchCat && matchTags;
+    });
+
+    if(state.sort === 'name') data.sort((a,b)=>a.name.localeCompare(b.name));
+    if(state.sort === 'price-asc') data.sort((a,b)=>a.price-b.price);
+    if(state.sort === 'price-desc') data.sort((a,b)=>b.price-a.price);
+
+    data.slice(0, state.page*state.perPage).forEach((b, idx)=>{
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="thumb">
+          <img loading="lazy" src="${b.img}" alt="${b.name}" />
+          <span class="badge">${b.cat}</span>
+        </div>
+        <div class="content">
+          <div class="title">${b.name}</div>
+          <div class="meta">
+            <span class="pill">${b.desc}</span>
+          </div>
+          <div class="price">${formatMoney(b.price)}</div>
+          <div class="actions">
+            <button class="btn ghost" data-act="preview" data-id="${b.id}">Ver</button>
+            <button class="btn" data-act="cotizar" data-id="${b.id}">Cotizar</button>
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    // Botón cargar más si faltan ítems
+    const moreNeeded = data.length > state.page*state.perPage;
+    let moreBtn = $('#moreBtn');
+    if(moreNeeded){
+      if(!moreBtn){
+        moreBtn = document.createElement('button');
+        moreBtn.id = 'moreBtn';
+        moreBtn.className = 'btn';
+        moreBtn.style.display = 'block';
+        moreBtn.style.margin = '10px auto 0';
+        moreBtn.textContent = 'Cargar más';
+        moreBtn.addEventListener('click', ()=>{ state.page++; render(); });
+        grid.parentElement.appendChild(moreBtn);
+      }
+    } else if(moreBtn){
+      moreBtn.remove();
+    }
+  }
+
+  // ===== Chips dinámicos por categorías =====
+  function renderChips(){
+    const cats = [...new Set(BIKES.map(b=>b.cat))];
+    const bar = $('#chipbar');
+    bar.innerHTML = '';
+    cats.forEach(c=>{
+      const chip = document.createElement('button');
+      chip.className = 'chip' + (state.tags.has(c) ? ' active' : '');
+      chip.textContent = c;
+      chip.addEventListener('click', ()=>{
+        state.tags.has(c) ? state.tags.delete(c) : state.tags.add(c);
+        renderChips();
+        render();
+      });
+      bar.appendChild(chip);
+    });
+  }
+
+  // ===== Lightbox =====
+  let lbIndex = 0; // índice dentro del arreglo filtrado actual
+  function openLightbox(index){
+    const filtered = currentFiltered();
+    if(!filtered.length) return;
+    lbIndex = Math.max(0, Math.min(index, filtered.length-1));
+    $('#lbImg').src = filtered[lbIndex].img;
+    $('#lightbox').classList.add('open');
+  }
+  function closeLightbox(){ $('#lightbox').classList.remove('open'); }
+  function navLightbox(dir){
+    const filtered = currentFiltered();
+    lbIndex = (lbIndex + dir + filtered.length) % filtered.length;
+    $('#lbImg').src = filtered[lbIndex].img;
+  }
+  function currentFiltered(){
+    return BIKES.filter(b => {
+      const matchQ = (state.q === '' || `${b.name} ${b.desc}`.toLowerCase().includes(state.q));
+      const matchCat = (state.cat === '' || b.cat === state.cat);
+      const matchTags = (state.tags.size === 0 || state.tags.has(b.cat));
+      return matchQ && matchCat && matchTags;
+    }).sort((a,b)=>{
+      if(state.sort==='name') return a.name.localeCompare(b.name);
+      if(state.sort==='price-asc') return a.price-b.price;
+      if(state.sort==='price-desc') return b.price-a.price;
+      return 0;
+    });
+  }
+
+  // ===== Hero slider =====
+  function initSlider(){
+    const slides = $('#slides');
+    const dotsWrap = $('#dots');
+    const total = slides.children.length;
+    let index = 0;
+    function go(i){
+      index = (i+total)%total;
+      slides.style.transform = `translateX(-${index*100}%)`;
+      $$('.dot', dotsWrap).forEach((d,di)=>d.classList.toggle('active', di===index));
+    }
+    for(let i=0;i<total;i++){
+      const dot = document.createElement('div');
+      dot.className='dot'+(i===0?' active':'');
+      dot.addEventListener('click',()=>go(i));
+      dotsWrap.appendChild(dot);
+    }
+    setInterval(()=>go(index+1), 5000);
+  }
+
+  // ===== Eventos =====
+  document.addEventListener('click', (e)=>{
+    const btn = e.target.closest('button');
+    if(!btn) return;
+
+    if(btn.dataset.act === 'preview'){
+      const id = +btn.dataset.id;
+      const filtered = currentFiltered();
+      const idx = filtered.findIndex(b=>b.id===id);
+      openLightbox(idx);
+    }
+
+    if(btn.dataset.act === 'cotizar'){
+      const id = +btn.dataset.id;
+      const bike = BIKES.find(b=>b.id===id);
+      alert(`¡Gracias! Te contactaremos para cotizar: ${bike.name} — ${formatMoney(bike.price)}`);
+    }
+  });
+
+  $('#lbClose').addEventListener('click', closeLightbox);
+  $('#lbPrev').addEventListener('click', ()=>navLightbox(-1));
+  $('#lbNext').addEventListener('click', ()=>navLightbox(1));
+  document.addEventListener('keydown', (e)=>{
+    if(e.key==='Escape') closeLightbox();
+    if($('#lightbox').classList.contains('open')){
+      if(e.key==='ArrowLeft') navLightbox(-1);
+      if(e.key==='ArrowRight') navLightbox(1);
+    }
+  });
+
+  $('#q').addEventListener('input', (e)=>{ state.q = e.target.value.toLowerCase().trim(); state.page=1; render(); });
+  $('#cat').addEventListener('change', (e)=>{ state.cat = e.target.value; state.page=1; render(); });
+  $('#sort').addEventListener('change', (e)=>{ state.sort = e.target.value; render(); });
+  $('#reset').addEventListener('click', ()=>{ state.q=''; state.cat=''; state.tags.clear(); state.page=1; renderChips(); render(); document.getElementById('q').value=''; document.getElementById('cat').value=''; document.getElementById('sort').value='name'; });
+
+  // ===== Init =====
+  renderChips();
+  render();
+  initSlider();
+  </script>
+</body>
+</html>
